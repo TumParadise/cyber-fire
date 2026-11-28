@@ -8,6 +8,8 @@ import com.cyberfile.app.domain.model.ConflictPolicy
 import com.cyberfile.app.domain.model.DuplicateGroup
 import com.cyberfile.app.domain.model.ExtractResult
 import com.cyberfile.app.domain.model.FileItem
+import com.cyberfile.app.domain.model.FileLocation
+import com.cyberfile.app.domain.storage.StorageProviderRegistry
 import com.cyberfile.app.domain.model.OperationResult
 import com.cyberfile.app.domain.model.SearchOutcome
 import com.cyberfile.app.domain.model.SearchQuery
@@ -27,18 +29,18 @@ private const val ANALYSIS_TOP_FILES = 30
 
 /** Plain java.io.File access (requires "all files access" to be granted). */
 @Singleton
-class StorageRepositoryImpl @Inject constructor() : StorageRepository {
+class StorageRepositoryImpl @Inject constructor(
+    private val storageProviderRegistry: StorageProviderRegistry
+       ) : StorageRepository {
+   override val rootPath: String = Environment.getExternalStorageDirectory().absolutePath
+   override suspend fun listFiles(
+    path: String
+       ): Result<List<FileItem>> {
+    val location = FileLocation.DirectPath(path)
+    val provider = storageProviderRegistry.providerFor(location)
 
-    override val rootPath: String = Environment.getExternalStorageDirectory().absolutePath
-
-    override suspend fun listFiles(path: String): Result<List<FileItem>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val children = File(path).listFiles()
-                    ?: throw IOException("Cannot read folder: $path")
-                children.map { it.toFileItem() }
-            }
-        }
+    return provider.list(location)
+       }
 
     private val operations = FileOperations()
     private val scanner = FileScanner(rootPath)
