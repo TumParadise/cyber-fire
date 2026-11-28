@@ -29,10 +29,10 @@ private const val ANALYSIS_TOP_FILES = 30
 /**
  * Storage repository.
  *
- * Basic file browsing, folder creation, and rename operations
+ * Basic file browsing, folder creation, rename, and transfer operations
  * are routed through StorageProviderRegistry.
  *
- * Transfer, delete, search, analysis, duplicate detection,
+ * Delete, search, analysis, duplicate detection,
  * and ZIP extraction continue to use the existing backend
  * until their provider migration is completed.
  */
@@ -86,38 +86,35 @@ class StorageRepositoryImpl @Inject constructor(
         sources: List<FileItem>,
         destinationDir: String,
         mode: TransferMode
-    ): Result<List<String>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                operations.findConflicts(
-                    sources.map { it.path },
-                    destinationDir,
-                    mode
-                )
-            }
-        }
+    ): Result<List<String>> {
+        val destination = FileLocation.DirectPath(destinationDir)
+        val provider = storageProviderRegistry.providerFor(destination)
 
-    // Not wrapped in runCatching:
-    // coroutine cancellation must propagate to the caller.
+        return provider.findConflicts(
+            sources = sources,
+            destination = destination,
+            mode = mode
+        )
+    }
+
     override suspend fun transfer(
         sources: List<FileItem>,
         destinationDir: String,
         mode: TransferMode,
         policy: ConflictPolicy,
         onProgress: (String) -> Unit
-    ): OperationResult =
-        withContext(Dispatchers.IO) {
-            operations.transfer(
-                sources.map { it.path },
-                destinationDir,
-                mode,
-                policy,
-                checkCancelled = {
-                    ensureActive()
-                },
-                onProgress = onProgress
-            )
-        }
+    ): OperationResult {
+        val destination = FileLocation.DirectPath(destinationDir)
+        val provider = storageProviderRegistry.providerFor(destination)
+
+        return provider.transfer(
+            sources = sources,
+            destination = destination,
+            mode = mode,
+            policy = policy,
+            onProgress = { item -> onProgress(item.name) }
+        )
+    }
 
     override suspend fun delete(
         items: List<FileItem>,
@@ -150,8 +147,6 @@ class StorageRepositoryImpl @Inject constructor(
             }
         }
 
-    // Not wrapped in runCatching:
-    // coroutine cancellation must propagate to the caller.
     override suspend fun extractZip(
         item: FileItem,
         onProgress: (String) -> Unit
@@ -166,8 +161,6 @@ class StorageRepositoryImpl @Inject constructor(
             )
         }
 
-    // Not wrapped in runCatching:
-    // coroutine cancellation must propagate to the caller.
     override suspend fun search(
         startPath: String,
         query: SearchQuery,
@@ -216,22 +209,12 @@ class StorageRepositoryImpl @Inject constructor(
             )
         }
 
-    /**
-     * Temporary compatibility mapper.
-     *
-     * This can be removed later when the remaining path-based
-     * operations have been migrated to StorageProvider.
-     */
     private fun File.toFileItem(): FileItem =
         FileItem(
             name = name,
             path = absolutePath,
             isDirectory = isDirectory,
-            sizeBytes = if (isDirectory) {
-                0L
-            } else {
-                length()
-            },
+            sizeBytes = if (isDirectory) 0L else length(),
             lastModified = lastModified(),
             location = FileLocation.DirectPath(absolutePath)
         )
