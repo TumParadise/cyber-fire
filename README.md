@@ -1,36 +1,46 @@
 # Cyber File
 
-Personal Android file manager (Kotlin + Jetpack Compose + Hilt, MVVM). Android 11+ (minSdk 30, target 35).
-Not distributed on Google Play — sideloaded for personal use.
+แอปจัดการไฟล์บน Android สำหรับใช้ส่วนตัว (Kotlin + Jetpack Compose + Hilt, MVVM) รองรับ Android 11 ขึ้นไป (minSdk 30, target 35)
+ไม่ได้เผยแพร่บน Google Play ติดตั้งเองจากไฟล์ APK (sideload)
 
-## What works
-- **Home** — real internal-storage usage; search entry; quick-access folder shortcuts (Pictures, Movies, Music, Documents, Download); category shortcuts (images, videos, audio, documents, APK, archives) that list those files from the whole device; Recent files; Storage analyzer.
-- **Files** — multi-tab browser. Open and share files, copy/move (also across tabs), multi-select (long press),
-  sort by name/date/size/type, create folder, rename, details, permanent delete (with confirmation).
-  Pasting never overwrites: duplicates are skipped or kept under a numbered name.
-  Long operations only run while the app is alive (no background service yet).
-- **Search** (Files tab magnifier or Home) — by name, extension, category, size, modified date; in the current folder or the whole device; cancellable; results show where the file lives and can jump to that folder.
-- **Recent files** — newest 1000 files on the device.
-- **Storage analyzer** — read-only: size per file type, 30 biggest files, optional duplicate finder (files >= 128 KB: same size, then same content). Nothing is deleted automatically.
-- **Extract ZIP** — ⋮ menu of a .zip file: extracts into a new folder next to it (never merges or overwrites), cancellable, rejects Zip-Slip archives, keeps 100 MB of free space, Thai file names supported. RAR/7z/tar and password-protected ZIPs are not supported yet.
-- **Settings** — shortcut to the "all files access" system screen, app version.
-- Light and dark theme (follows the system).
-- Permission gate: the app asks for "all files access" before showing anything.
+## ใช้งานได้แล้ว
+- **หน้าแรก** — แสดงพื้นที่จัดเก็บภายในเครื่องจริง, ทางลัดค้นหา, ทางลัดโฟลเดอร์ (Pictures, Movies, Music, Documents, Download), ทางลัดหมวดหมู่ (รูป, วิดีโอ, เสียง, เอกสาร, APK, ไฟล์บีบอัด) ที่รวมไฟล์จากทั้งเครื่อง, ไฟล์ล่าสุด และตัววิเคราะห์พื้นที่
+- **ไฟล์** — เบราว์เซอร์แบบหลายแท็บ เปิดและแชร์ไฟล์, คัดลอก/ย้าย (ข้ามแท็บได้), เลือกหลายรายการ (กดค้าง),
+  เรียงตามชื่อ/วันที่/ขนาด/ชนิด, สร้างโฟลเดอร์, เปลี่ยนชื่อ, ดูรายละเอียด, ลบถาวร (มีหน้ายืนยัน)
+  การวางไม่เขียนทับไฟล์เดิมเด็ดขาด: ถ้าชื่อซ้ำจะข้าม หรือเก็บไว้ทั้งคู่โดยเติมเลขต่อท้ายชื่อ
+  งานที่ใช้เวลานานทำงานเฉพาะตอนเปิดแอปอยู่ (ยังไม่มี background service)
+- **ค้นหา** (แว่นขยายในแท็บไฟล์ หรือจากหน้าแรก) — ค้นตามชื่อ, นามสกุล, หมวดหมู่, ขนาด, วันที่แก้ไข ในโฟลเดอร์ปัจจุบันหรือทั้งเครื่อง กดยกเลิกได้ ผลลัพธ์บอกตำแหน่งไฟล์และกดไปที่โฟลเดอร์นั้นได้
+- **ไฟล์ล่าสุด** — ไฟล์ใหม่ล่าสุด 1000 ไฟล์ในเครื่อง
+- **วิเคราะห์พื้นที่** — อ่านอย่างเดียว: ขนาดแยกตามชนิดไฟล์, 30 ไฟล์ที่ใหญ่ที่สุด, ค้นหาไฟล์ซ้ำ (เฉพาะไฟล์ตั้งแต่ 128 KB: เทียบขนาดก่อน แล้วเทียบเนื้อหา) ไม่มีการลบอัตโนมัติ
+- **แตกไฟล์ ZIP** — เมนู ⋮ ของไฟล์ .zip: แตกลงโฟลเดอร์ใหม่ข้างไฟล์ (ไม่รวมหรือเขียนทับของเดิม), กดยกเลิกได้, ปฏิเสธไฟล์ ZIP อันตรายแบบ Zip-Slip, เว้นพื้นที่ว่างไว้ 100 MB, รองรับชื่อไฟล์ภาษาไทย ยังไม่รองรับ RAR/7z/tar และ ZIP ที่มีรหัสผ่าน
+- **ตั้งค่า** — ทางลัดไปหน้าระบบ "สิทธิ์เข้าถึงไฟล์ทั้งหมด" และแสดงเวอร์ชันแอป
+- ธีมสว่างและมืด (ตามระบบ)
+- แอปจะขอ "สิทธิ์เข้าถึงไฟล์ทั้งหมด" ก่อนแสดงเนื้อหาใด ๆ
 
-## Layers
-- `permission/` — all-files-access check and request
+## กำลังพัฒนา: เข้าถึง Android/data และ Android/obb ผ่าน Shizuku
+อยู่ใน branch `refactor/copy-move-provider` (ยังไม่รวมเข้า `main`)
+- เชื่อมต่อ Shizuku, ตรวจสถานะ และขอสิทธิ์จากหน้าตั้งค่า — ทดสอบบนเครื่องจริงแล้ว ผ่าน
+- ดูรายการไฟล์ใน `Android/data` และ `Android/obb` แบบอ่านอย่างเดียว — ทดสอบบนเครื่องจริงแล้ว ผ่าน
+- เปิดไฟล์ด้วยแอปอื่นโดยไม่ต้องคัดลอกก่อน และคัดลอกไฟล์หรือโฟลเดอร์ออกไปยังที่เก็บปกติ — กำลังทดสอบ
+- ยังคัดลอกเข้า ย้าย เปลี่ยนชื่อ หรือลบรายการข้างใน `data`/`obb` ไม่ได้
+
+## โครงสร้างโค้ด
+- `permission/` — ตรวจและขอสิทธิ์เข้าถึงไฟล์ทั้งหมด
 - `domain/` — `FileItem`, `StorageInfo`, `TabModel`, `StorageRepository`
 - `data/` — `StorageRepositoryImpl` (java.io.File)
 - `ui/` — `home/`, `files/`, `settings/`, `permission/`, `navigation/`, `theme/`, `components/`
 
-## Not included yet (cut until the backend for them exists)
-- Favorites and Recycle Bin screens (delete is permanent for now)
-- Create ZIP, extract RAR/7z/tar, APK install
-- Image grid view, swipe between tabs, drag & drop between tabs
-- Android/data and Android/obb access (SAF / root / Shizuku), media and install-package permissions
-- Backup / restore, theme switch, profile
-- Launcher icon (default system icon is used)
+## ยังไม่มี
+- หน้ารายการโปรดและถังขยะ (ตอนนี้ลบแล้วหายถาวร)
+- สร้าง ZIP, แตก RAR/7z/tar, ติดตั้ง APK
+- มุมมองรูปแบบกริด, ปัดสลับแท็บ, ลากวางข้ามแท็บ
+- สิทธิ์สื่อ (media) และสิทธิ์ติดตั้งแอป
+- สำรอง/กู้คืนข้อมูล, สลับธีม, โปรไฟล์
+- ไอคอนแอป (ตอนนี้ใช้ไอคอนเริ่มต้นของระบบ)
 
-## CI
-Pushing a changed `project.zip` to `main` triggers `.github/workflows/android-build.yml`, which builds a debug
-APK via GitHub Actions and uploads it as an artifact.
+## การ build (CI)
+`.github/workflows/android-build.yml` จะ build APK แบบ debug บน GitHub Actions และอัปโหลดเป็น artifact ชื่อ `CyberFile-debug-apk`
+- ทำงานอัตโนมัติเมื่อ push ขึ้น `main` (ถ้าแก้แค่ไฟล์ .md หรือโฟลเดอร์ `docs/` จะไม่ build)
+- branch อื่นสั่ง build เองได้ที่แท็บ Actions → Android Build → Run workflow แล้วเลือก branch
+
+เอกสารส่งต่องานสำหรับผู้พัฒนาอยู่ที่ `docs/HANDOFF_AI.md`
