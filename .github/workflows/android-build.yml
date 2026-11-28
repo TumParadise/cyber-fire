@@ -1,12 +1,13 @@
 name: Android Build
 
-# Builds straight from the extracted project folder `CyberFile/` in this repo (no project.zip).
+# Builds from the extracted project files (no project.zip). The project may sit at the top level
+# of the repo (app/, settings.gradle.kts, ...) or inside a CyberFile/ folder; both are detected.
 on:
   push:
     branches: [main]
-    paths:
-      - "CyberFile/**"
-      - ".github/workflows/android-build.yml"
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
   workflow_dispatch:
 
 jobs:
@@ -16,10 +17,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check project folder
+      - name: Find project folder
+        id: proj
         run: |
-          if [ ! -f CyberFile/settings.gradle.kts ]; then
-            echo "CyberFile/settings.gradle.kts not found. The folder CyberFile/ must be at the top level of the repo."
+          if [ -f settings.gradle.kts ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [ -f CyberFile/settings.gradle.kts ]; then
+            echo "dir=CyberFile" >> "$GITHUB_OUTPUT"
+          else
+            echo "settings.gradle.kts not found at the repo root or in CyberFile/."
             ls -la
             exit 1
           fi
@@ -42,12 +48,12 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        working-directory: CyberFile
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CyberFile-debug-apk
-          path: CyberFile/app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
