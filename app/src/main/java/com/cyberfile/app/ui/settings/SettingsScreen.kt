@@ -53,6 +53,7 @@ fun SettingsScreen() {
                 Text(stringResource(R.string.settings_permission_button))
             }
         }
+        ShizukuCard(modifier = Modifier.padding(bottom = 12.dp))
         SurfaceCard {
             Text(
                 text = stringResource(R.string.settings_about_title),

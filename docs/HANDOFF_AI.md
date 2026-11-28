@@ -118,6 +118,11 @@
 - ชื่อซ้ำของโฟลเดอร์ไม่รวมเนื้อหา (ข้าม หรือสร้างชื่อใหม่)
 - ยกเลิกแล้วรายการที่เสร็จไปแล้วไม่ย้อนกลับ และคลิปบอร์ดจะถูกล้าง
 
+### Shizuku ขั้นที่ 1 (branch refactor/copy-move-provider)
+- เพิ่ม dev.rikka.shizuku api/provider 13.1.5, ShizukuProvider ใน manifest, โค้ดใน shizuku/ และการ์ดสถานะ/ขอสิทธิ์ในหน้าตั้งค่า
+- ShizukuStatusTest ผ่านบน JVM; ยังไม่ได้ทดสอบกับ Shizuku บนเครื่องจริง
+- ยังไม่มี UserService, ShizukuPath, ShizukuStorageProvider (ใช้ UserService ไม่ใช้ newProcess)
+
 ## 4. กฎการพัฒนา (ห้ามละเมิด)
 1. `BottomNavItem.items` ต้องเป็น `by lazy` (เคยทำแอปเด้งเพราะรายการเป็น null)
 2. ห้ามเขียนทับไฟล์ผู้ใช้โดยไม่ถาม, ย้ายต้องคัดลอกครบก่อนลบต้นทาง, ลบถาวรต้องมีการยืนยัน

@@ -63,6 +63,14 @@
     <string name="settings_permission_title">สิทธิ์การเข้าถึง</string>
     <string name="settings_permission_message">จัดการสิทธิ์เข้าถึงไฟล์ทั้งหมดของแอป</string>
     <string name="settings_permission_button">เปิดการตั้งค่า</string>
+    <string name="settings_shizuku_title">Shizuku</string>
+    <string name="shizuku_not_running">เชื่อมต่อ Shizuku ไม่ได้ ตรวจว่าติดตั้งแอป Shizuku และเริ่มบริการแล้ว</string>
+    <string name="shizuku_unsupported">Shizuku เวอร์ชันเก่าเกินไป กรุณาอัปเดต</string>
+    <string name="shizuku_permission_required">Shizuku ทำงานอยู่ แต่ยังไม่ได้อนุญาตให้แอปนี้ใช้</string>
+    <string name="shizuku_permission_denied">สิทธิ์ถูกปฏิเสธแบบไม่ให้ถามอีก กรุณาเปิดสิทธิ์ในแอป Shizuku</string>
+    <string name="shizuku_ready">พร้อมใช้งาน (การเปิด Android/data ในแอปยังไม่รองรับ)</string>
+    <string name="shizuku_request_button">ขอสิทธิ์</string>
+    <string name="shizuku_refresh_button">ตรวจอีกครั้ง</string>
     <string name="settings_about_title">เกี่ยวกับแอป</string>
     <string name="settings_version_format">เวอร์ชัน %1$s</string>
 
