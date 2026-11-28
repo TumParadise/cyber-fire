@@ -6,5 +6,6 @@ data class FileItem(
     val path: String,
     val isDirectory: Boolean,
     val sizeBytes: Long,
-    val lastModified: Long
+    val lastModified: Long,
+    val location: FileLocation = FileLocation.DirectPath(path)
 )
