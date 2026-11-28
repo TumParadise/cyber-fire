@@ -1,7 +1,11 @@
 package com.cyberfile.app.data.storage
 
+import com.cyberfile.app.data.fileops.FileOperations
+import com.cyberfile.app.domain.model.ConflictPolicy
 import com.cyberfile.app.domain.model.FileItem
 import com.cyberfile.app.domain.model.FileLocation
+import com.cyberfile.app.domain.model.OperationResult
+import com.cyberfile.app.domain.model.TransferMode
 import com.cyberfile.app.domain.storage.StorageOperationFailure
 import com.cyberfile.app.domain.storage.StorageOperationResult
 import com.cyberfile.app.domain.storage.StorageProvider
@@ -17,6 +21,8 @@ import kotlin.coroutines.coroutineContext
 @Singleton
 class DirectFileStorageProvider @Inject constructor() : StorageProvider {
 
+    private val operations = FileOperations()
+
     override fun supports(location: FileLocation): Boolean {
         return location is FileLocation.DirectPath
     }
@@ -28,21 +34,15 @@ class DirectFileStorageProvider @Inject constructor() : StorageProvider {
             val directory = parent.requireDirectFile()
 
             if (!directory.exists()) {
-                throw IOException(
-                    "Folder does not exist: ${directory.absolutePath}"
-                )
+                throw IOException("Folder does not exist: ${directory.absolutePath}")
             }
 
             if (!directory.isDirectory) {
-                throw IOException(
-                    "Location is not a folder: ${directory.absolutePath}"
-                )
+                throw IOException("Location is not a folder: ${directory.absolutePath}")
             }
 
             val children = directory.listFiles()
-                ?: throw IOException(
-                    "Cannot read folder: ${directory.absolutePath}"
-                )
+                ?: throw IOException("Cannot read folder: ${directory.absolutePath}")
 
             children.map { it.toFileItem() }
         }
@@ -53,24 +53,9 @@ class DirectFileStorageProvider @Inject constructor() : StorageProvider {
         name: String
     ): Result<FileItem> = withContext(Dispatchers.IO) {
         runCatching {
-            requireValidName(name)
-
             val parentDirectory = parent.requireDirectFile()
-            val newDirectory = File(parentDirectory, name)
-
-            if (newDirectory.exists()) {
-                throw IOException(
-                    "A file or folder with this name already exists"
-                )
-            }
-
-            if (!newDirectory.mkdir()) {
-                throw IOException(
-                    "Cannot create folder: ${newDirectory.absolutePath}"
-                )
-            }
-
-            newDirectory.toFileItem()
+            operations.createFolder(parentDirectory.absolutePath, name)
+            File(parentDirectory, name.trim()).toFileItem()
         }
     }
 
@@ -79,36 +64,56 @@ class DirectFileStorageProvider @Inject constructor() : StorageProvider {
         newName: String
     ): Result<FileItem> = withContext(Dispatchers.IO) {
         runCatching {
-            requireValidName(newName)
-
             val source = item.location.requireDirectFile()
-
-            val parent = source.parentFile
-                ?: throw IOException("Item has no parent folder")
-
-            val destination = File(parent, newName)
-
-            if (destination.exists()) {
-                throw IOException(
-                    "A file or folder with this name already exists"
-                )
-            }
-
-            if (!source.renameTo(destination)) {
-                throw IOException(
-                    "Cannot rename: ${source.absolutePath}"
-                )
-            }
-
-            destination.toFileItem()
+            operations.renameEntry(source.absolutePath, newName)
+            File(source.parentFile, newName.trim()).toFileItem()
         }
+    }
+
+    override suspend fun findConflicts(
+        sources: List<FileItem>,
+        destination: FileLocation,
+        mode: TransferMode
+    ): Result<List<String>> = withContext(Dispatchers.IO) {
+        runCatching {
+            operations.findConflicts(
+                sources = sources.map { it.location.requireDirectFile().absolutePath },
+                destinationDir = destination.requireDirectFile().absolutePath,
+                mode = mode
+            )
+        }
+    }
+
+    override suspend fun transfer(
+        sources: List<FileItem>,
+        destination: FileLocation,
+        mode: TransferMode,
+        policy: ConflictPolicy,
+        onProgress: (FileItem) -> Unit
+    ): OperationResult = withContext(Dispatchers.IO) {
+        val itemsByPath = sources.associateBy {
+            it.location.requireDirectFile().absolutePath
+        }
+        val itemsByName = sources.groupBy { it.name }
+
+        operations.transfer(
+            sources = itemsByPath.keys.toList(),
+            destinationDir = destination.requireDirectFile().absolutePath,
+            mode = mode,
+            policy = policy,
+            checkCancelled = {
+                coroutineContext.ensureActive()
+            },
+            onProgress = { name ->
+                itemsByName[name]?.firstOrNull()?.let(onProgress)
+            }
+        )
     }
 
     override suspend fun delete(
         items: List<FileItem>,
         onProgress: (FileItem) -> Unit
     ): StorageOperationResult = withContext(Dispatchers.IO) {
-
         val succeeded = mutableListOf<FileItem>()
         val failed = mutableListOf<StorageOperationFailure>()
 
@@ -117,23 +122,14 @@ class DirectFileStorageProvider @Inject constructor() : StorageProvider {
 
             try {
                 val file = item.location.requireDirectFile()
-
-                val deleted = if (file.isDirectory) {
-                    file.deleteRecursively()
-                } else {
-                    file.delete()
-                }
+                val deleted = if (file.isDirectory) file.deleteRecursively() else file.delete()
 
                 if (!deleted && file.exists()) {
-                    throw IOException(
-                        "Cannot delete: ${file.absolutePath}"
-                    )
+                    throw IOException("Cannot delete: ${file.absolutePath}")
                 }
 
                 succeeded += item
-
             } catch (error: Exception) {
-
                 failed += StorageOperationFailure(
                     item = item,
                     reason = error.message ?: "Delete failed",
@@ -157,20 +153,6 @@ class DirectFileStorageProvider @Inject constructor() : StorageProvider {
             )
 
         return File(directPath.value)
-    }
-
-    private fun requireValidName(name: String) {
-        require(name.isNotBlank()) {
-            "Name cannot be blank"
-        }
-
-        require('/' !in name && '\\' !in name) {
-            "Name cannot contain path separators"
-        }
-
-        require(name != "." && name != "..") {
-            "Invalid file name"
-        }
     }
 
     private fun File.toFileItem(): FileItem {
