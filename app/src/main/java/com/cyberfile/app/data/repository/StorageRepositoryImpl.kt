@@ -7,6 +7,8 @@ import com.cyberfile.app.data.fileops.ZipExtractor
 import com.cyberfile.app.domain.model.ConflictPolicy
 import com.cyberfile.app.domain.model.DuplicateGroup
 import com.cyberfile.app.domain.model.ExtractResult
+import com.cyberfile.app.domain.model.FileErrorReason
+import com.cyberfile.app.domain.model.FileFailure
 import com.cyberfile.app.domain.model.FileItem
 import com.cyberfile.app.domain.model.FileLocation
 import com.cyberfile.app.domain.model.OperationResult
@@ -93,6 +95,12 @@ class StorageRepositoryImpl @Inject constructor(
         items: List<FileItem>,
         onProgress: (String) -> Unit
     ): OperationResult = withContext(Dispatchers.IO) {
+        // FileOperations works on plain paths, so other kinds of location must never reach it.
+        if (items.any { it.location is FileLocation.ShizukuPath }) {
+            return@withContext OperationResult(
+                failures = items.map { FileFailure(it.name, FileErrorReason.UNSUPPORTED) }
+            )
+        }
         operations.delete(
             items.map { it.path },
             checkCancelled = { ensureActive() },

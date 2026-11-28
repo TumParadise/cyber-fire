@@ -9,6 +9,8 @@ import com.cyberfile.app.domain.model.FileItem
 import com.cyberfile.app.domain.model.FileLocation
 import com.cyberfile.app.domain.model.FileOpException
 import com.cyberfile.app.domain.model.OperationResult
+import com.cyberfile.app.domain.model.ShizukuError
+import com.cyberfile.app.domain.model.ShizukuException
 import com.cyberfile.app.domain.model.SortKey
 import com.cyberfile.app.domain.model.SortOption
 import com.cyberfile.app.domain.model.TabModel
@@ -31,7 +33,7 @@ data class Clipboard(val items: List<FileItem>, val mode: TransferMode)
 data class PendingPaste(val clipboard: Clipboard, val destination: FileLocation, val conflicts: List<String>)
 enum class OperationType { COPY, MOVE, DELETE, EXTRACT }
 data class RunningOperation(val type: OperationType, val currentName: String = "", val isCancelling: Boolean = false)
-enum class ListError { RESTRICTED, UNREADABLE }
+enum class ListError { RESTRICTED, UNREADABLE, SHIZUKU_NOT_READY, SHIZUKU_FAILED }
 
 data class FilesUiState(
     val tabs: List<TabModel>,
@@ -51,7 +53,8 @@ data class FilesUiState(
     val itemsPath: String? get() = itemsLocation?.value
     val canGoBack: Boolean get() = activeTab.backStack.size > 1
     val selectedItems: List<FileItem> get() = items.filter { it.path in selection }
-    val canWriteHere: Boolean get() = !isLoading && listError == null && itemsLocation == activeTab.currentLocation
+    val isReadOnly: Boolean get() = activeTab.currentLocation is FileLocation.ShizukuPath
+    val canWriteHere: Boolean get() = !isReadOnly && !isLoading && listError == null && itemsLocation == activeTab.currentLocation
 }
 
 @HiltViewModel
@@ -90,7 +93,11 @@ class FilesViewModel @Inject constructor(private val repository: StorageReposito
     fun openFolder(path: String) = openLocation(FileLocation.DirectPath(path))
     fun openDocumentTree(uri: String) = openLocation(FileLocation.DocumentUri(uri))
 
-    private fun openLocation(location: FileLocation) {
+    private fun openLocation(requested: FileLocation) {
+        // Android/data and Android/obb can only be listed through Shizuku.
+        val location = if (requested is FileLocation.DirectPath && isSystemRestrictedPath(requested.value, rootPath)) {
+            FileLocation.ShizukuPath(requested.value)
+        } else requested
         if (_uiState.value.activeTab.currentLocation == location) return
         updateActiveTab { it.copy(backStack = it.backStack + location) }
     }
@@ -103,8 +110,8 @@ class FilesViewModel @Inject constructor(private val repository: StorageReposito
     fun sortBy(key: SortKey) {
         _uiState.update { val sort = if (it.sort.key == key) it.sort.copy(ascending = !it.sort.ascending) else SortOption(key); it.copy(sort = sort, items = it.items.sortedBy(sort)) }
     }
-    fun toggleSelection(item: FileItem) { _uiState.update { it.copy(selection = if (item.path in it.selection) it.selection - item.path else it.selection + item.path) } }
-    fun selectAll() { _uiState.update { state -> state.copy(selection = state.items.map { it.path }.toSet()) } }
+    fun toggleSelection(item: FileItem) { if (_uiState.value.isReadOnly) return; _uiState.update { it.copy(selection = if (item.path in it.selection) it.selection - item.path else it.selection + item.path) } }
+    fun selectAll() { if (_uiState.value.isReadOnly) return; _uiState.update { state -> state.copy(selection = state.items.map { it.path }.toSet()) } }
     fun clearSelection() { _uiState.update { it.copy(selection = emptySet()) } }
     fun putOnClipboard(items: List<FileItem>, mode: TransferMode) { if (items.isNotEmpty()) _uiState.update { it.copy(clipboard = Clipboard(items, mode), selection = emptySet()) } }
     fun clearClipboard() { pasteCheckJob?.cancel(); _uiState.update { it.copy(clipboard = null, pendingPaste = null) } }
@@ -170,7 +177,15 @@ class FilesViewModel @Inject constructor(private val repository: StorageReposito
             ensureActive()
             val restricted = location is FileLocation.DirectPath && isSystemRestrictedPath(location.value, rootPath)
             result.onSuccess { files -> _uiState.update { state -> val existing = files.map { it.path }.toSet(); state.copy(items = files.sortedBy(state.sort), isLoading = false, listError = if (restricted && files.isEmpty()) ListError.RESTRICTED else null, selection = state.selection intersect existing) } }
-                .onFailure { _uiState.update { it.copy(items = emptyList(), isLoading = false, listError = if (restricted) ListError.RESTRICTED else ListError.UNREADABLE, selection = emptySet()) } }
+                .onFailure { e ->
+                    val error = when {
+                        e is ShizukuException && e.error == ShizukuError.NOT_READY -> ListError.SHIZUKU_NOT_READY
+                        e is ShizukuException -> ListError.SHIZUKU_FAILED
+                        restricted -> ListError.RESTRICTED
+                        else -> ListError.UNREADABLE
+                    }
+                    _uiState.update { it.copy(items = emptyList(), isLoading = false, listError = error, selection = emptySet()) }
+                }
         }
     }
 }

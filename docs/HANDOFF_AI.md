@@ -121,7 +121,12 @@
 ### Shizuku ขั้นที่ 1 (branch refactor/copy-move-provider)
 - เพิ่ม dev.rikka.shizuku api/provider 13.1.5, ShizukuProvider ใน manifest, โค้ดใน shizuku/ และการ์ดสถานะ/ขอสิทธิ์ในหน้าตั้งค่า
 - ShizukuStatusTest ผ่านบน JVM; ยังไม่ได้ทดสอบกับ Shizuku บนเครื่องจริง
-- ยังไม่มี UserService, ShizukuPath, ShizukuStorageProvider (ใช้ UserService ไม่ใช้ newProcess)
+- ขั้นที่ 1 ผู้ใช้ทดสอบบน OPPO แล้ว: การ์ดขึ้น "พร้อมใช้งาน" (ต้องเปิด "ปิดใช้งานการเฝ้าระวังการอนุญาต")
+
+### Shizuku ขั้นที่ 2: ดูรายการ Android/data และ obb (อ่านอย่างเดียว)
+- UserService (shizuku/ShizukuFileService) ส่งรายการผ่าน pipe, จำกัด path ด้วย ShizukuPathPolicy; ไม่ใช้ newProcess
+- แก้ service หรือ AIDL ต้องเพิ่ม SERVICE_VERSION
+- ยังเปิด/คัดลอก/ย้าย/ลบ/เปลี่ยนชื่อไม่ได้; ยังไม่ได้ทดสอบขั้นที่ 2 บนเครื่องจริง
 
 ## 4. กฎการพัฒนา (ห้ามละเมิด)
 1. `BottomNavItem.items` ต้องเป็น `by lazy` (เคยทำแอปเด้งเพราะรายการเป็น null)

@@ -126,7 +126,7 @@ fun FilesScreen(viewModel: FilesViewModel, onSearch: (String) -> Unit) {
             state,
             scrollStates.getOrPut(state.activeTab.id + "|" + state.activeTab.currentPath) { LazyListState() },
             Modifier.weight(1f),
-            onItemClick = { item -> when { selecting -> viewModel.toggleSelection(item); item.isDirectory -> viewModel.openFolder(item); else -> openFile(context, item) } },
+            onItemClick = { item -> when { selecting -> viewModel.toggleSelection(item); item.isDirectory -> viewModel.openFolder(item); item.location is FileLocation.ShizukuPath -> Toast.makeText(context, R.string.shizuku_open_unsupported, Toast.LENGTH_LONG).show(); else -> openFile(context, item) } },
             onItemLongClick = viewModel::toggleSelection,
             onMore = { dialog = FileDialog.Actions(it) }
         )
@@ -168,7 +168,7 @@ private fun TabsRow(state: FilesUiState, rootPath: String, onSelect: (Int) -> Un
 @Composable
 private fun PathRow(state: FilesUiState, rootPath: String, onUp: () -> Unit, onSort: (SortKey) -> Unit, onRefresh: () -> Unit, onSearch: () -> Unit, onCreateFolder: () -> Unit, onOpenDocumentTree: () -> Unit) {
     val location = state.activeTab.currentLocation
-    val breadcrumb = if (location is FileLocation.DocumentUri) "SAF" else stringResource(R.string.files_root_title) + state.activeTab.currentPath.removePrefix(rootPath).replace("/", "  ›  ")
+    val breadcrumb = if (location is FileLocation.DocumentUri) "SAF" else stringResource(R.string.files_root_title) + state.activeTab.currentPath.removePrefix(rootPath).replace("/", "  ›  ") + if (location is FileLocation.ShizukuPath) "  " + stringResource(R.string.files_read_only) else ""
     Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 12.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onUp, enabled = state.canGoBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.files_up)) }
         val scroll = rememberScrollState(); LaunchedEffect(breadcrumb, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
@@ -185,7 +185,7 @@ private fun FileListCard(state: FilesUiState, listState: LazyListState, modifier
     Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         when {
             state.isLoading -> CenteredBox { CircularProgressIndicator() }
-            state.listError != null -> CenteredBox { Text(stringResource(if (state.listError == ListError.RESTRICTED) R.string.files_restricted else R.string.files_read_error), Modifier.padding(24.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            state.listError != null -> CenteredBox { Text(stringResource(when (state.listError) { ListError.RESTRICTED -> R.string.files_restricted; ListError.SHIZUKU_NOT_READY -> R.string.files_shizuku_not_ready; ListError.SHIZUKU_FAILED -> R.string.files_shizuku_failed; else -> R.string.files_read_error }), Modifier.padding(24.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             state.items.isEmpty() -> CenteredBox { Text(stringResource(R.string.files_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) { items(state.items, key = { it.path }) { item -> FileRow(item, state.selection.isNotEmpty(), item.path in state.selection, { onItemClick(item) }, { onItemLongClick(item) }, { onMore(item) }); HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) } }
         }
@@ -201,7 +201,7 @@ private fun FileRow(item: FileItem, selecting: Boolean, selected: Boolean, onCli
     Row(Modifier.fillMaxWidth().background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(start = 14.dp, top = 9.dp, bottom = 9.dp, end = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(46.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { Icon(if (item.isDirectory) Icons.Default.Folder else Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary) }
         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(item.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (selecting) Checkbox(selected, { onClick() }) else IconButton(onClick = onMore) { Icon(Icons.Default.MoreVert, stringResource(R.string.files_more), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (selecting) Checkbox(selected, { onClick() }) else if (item.location !is FileLocation.ShizukuPath) IconButton(onClick = onMore) { Icon(Icons.Default.MoreVert, stringResource(R.string.files_more), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
