@@ -4,12 +4,13 @@ import java.util.UUID
 
 /**
  * One open tab in the multi-tab file explorer.
- * Each tab keeps its own folder history so switching tabs preserves
- * where the user was browsing. Immutable so it can live inside UI state.
+ * Each tab keeps its own location history so direct paths and SAF document URIs
+ * can use the same navigation model.
  */
 data class TabModel(
     val id: String = UUID.randomUUID().toString(),
-    val backStack: List<String>
+    val backStack: List<FileLocation>
 ) {
-    val currentPath: String get() = backStack.last()
+    val currentLocation: FileLocation get() = backStack.last()
+    val currentPath: String get() = currentLocation.value
 }
