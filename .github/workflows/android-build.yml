@@ -26,12 +26,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # The ubuntu runner already ships the Android SDK (ANDROID_HOME) and sdkmanager,
-      # so android-actions/setup-android is not needed (it failed on 'tools').
+      # The ubuntu runner already ships the Android SDK (ANDROID_HOME), but sdkmanager
+      # is not on PATH, so call it by its full path.
       - name: Install SDK platform & build-tools
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          echo "Using $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
