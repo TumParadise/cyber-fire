@@ -1,0 +1,186 @@
+<resources>
+    <string name="app_name">Cyber File</string>
+    <string name="header_subtitle">จัดการไฟล์ได้ง่ายกว่าเดิม</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">หน้าแรก</string>
+    <string name="nav_files">ไฟล์</string>
+    <string name="nav_settings">ตั้งค่า</string>
+
+    <!-- Home -->
+    <string name="home_storage_title">พื้นที่จัดเก็บภายใน</string>
+    <string name="home_storage_subtitle">หน่วยความจำของอุปกรณ์</string>
+    <string name="home_used_percent_label">ใช้งานแล้ว</string>
+    <string name="home_total_format">ทั้งหมด %1$s</string>
+    <string name="home_used_format">ใช้งานแล้ว %1$s</string>
+    <string name="home_free_format">พื้นที่ว่าง %1$s</string>
+    <string name="home_storage_error">อ่านข้อมูลพื้นที่จัดเก็บไม่ได้</string>
+    <string name="home_retry">ลองอีกครั้ง</string>
+    <string name="home_quick_access">ทางลัดด่วน</string>
+    <string name="shortcut_images">รูปภาพ</string>
+    <string name="shortcut_videos">วิดีโอ</string>
+    <string name="shortcut_music">เพลง</string>
+    <string name="shortcut_documents">เอกสาร</string>
+    <string name="shortcut_downloads">ดาวน์โหลด</string>
+
+    <!-- Files -->
+    <string name="files_root_title">ที่เก็บข้อมูลภายใน</string>
+    <string name="files_new_tab">เพิ่มแท็บ</string>
+    <string name="files_close_tab">ปิดแท็บ</string>
+    <string name="files_up">ย้อนกลับหนึ่งระดับ</string>
+    <string name="files_new_folder">สร้างโฟลเดอร์</string>
+    <string name="files_more">ตัวเลือก</string>
+    <string name="files_empty">โฟลเดอร์นี้ว่างเปล่า</string>
+    <string name="files_read_error">เปิดโฟลเดอร์นี้ไม่ได้</string>
+
+    <!-- Actions and dialogs -->
+    <string name="action_details">รายละเอียด</string>
+    <string name="action_rename">เปลี่ยนชื่อ</string>
+    <string name="action_delete">ลบ</string>
+    <string name="action_close">ปิด</string>
+    <string name="action_cancel">ยกเลิก</string>
+    <string name="action_save">บันทึก</string>
+    <string name="action_create">สร้าง</string>
+    <string name="dialog_name_label">ชื่อ</string>
+    <string name="dialog_new_folder_title">สร้างโฟลเดอร์ใหม่</string>
+    <string name="dialog_rename_title">เปลี่ยนชื่อ</string>
+    <string name="dialog_delete_title">ลบถาวร?</string>
+    <string name="dialog_delete_message">จะลบ %1$s ถาวร (ถ้าเป็นโฟลเดอร์จะลบไฟล์ข้างในทั้งหมดด้วย) และกู้คืนไม่ได้</string>
+    <string name="dialog_error_title">เกิดข้อผิดพลาด</string>
+    <string name="details_type">ประเภท</string>
+    <string name="details_type_folder">โฟลเดอร์</string>
+    <string name="details_type_file">ไฟล์</string>
+    <string name="details_size">ขนาด</string>
+    <string name="details_modified">แก้ไขล่าสุด</string>
+    <string name="details_path">ตำแหน่ง</string>
+
+    <!-- Permission -->
+    <string name="permission_title">ต้องการสิทธิ์เข้าถึงไฟล์ทั้งหมด</string>
+    <string name="permission_message">Cyber File ต้องได้รับสิทธิ์เข้าถึงไฟล์ทั้งหมดจึงจะแสดงและจัดการไฟล์ในเครื่องได้ กดปุ่มด้านล่างแล้วเปิดสวิตช์อนุญาตในหน้าการตั้งค่า</string>
+    <string name="permission_grant">เปิดการตั้งค่าสิทธิ์</string>
+
+    <!-- Settings -->
+    <string name="settings_permission_title">สิทธิ์การเข้าถึง</string>
+    <string name="settings_permission_message">จัดการสิทธิ์เข้าถึงไฟล์ทั้งหมดของแอป</string>
+    <string name="settings_permission_button">เปิดการตั้งค่า</string>
+    <string name="settings_about_title">เกี่ยวกับแอป</string>
+    <string name="settings_version_format">เวอร์ชัน %1$s</string>
+
+    <!-- Phase 1: file operations -->
+    <string name="files_sort">เรียงลำดับ</string>
+    <string name="files_refresh">รีเฟรช</string>
+    <string name="files_restricted">Android ไม่อนุญาตให้แอปเปิดข้อมูลของแอปอื่นในโฟลเดอร์ Android/data และ Android/obb แม้ให้สิทธิ์เข้าถึงไฟล์ทั้งหมดแล้ว</string>
+    <string name="sort_name">ชื่อ</string>
+    <string name="sort_date">วันที่แก้ไข</string>
+    <string name="sort_size">ขนาด</string>
+    <string name="sort_type">ประเภท</string>
+    <string name="selection_close">ยกเลิกการเลือก</string>
+    <string name="selection_count">เลือก %1$d รายการ</string>
+    <string name="selection_all">เลือกทั้งหมด</string>
+    <string name="action_open">เปิด</string>
+    <string name="action_share">แชร์</string>
+    <string name="action_copy">คัดลอก</string>
+    <string name="action_move">ย้าย</string>
+    <string name="action_paste">วาง</string>
+    <string name="paste_copy_count">คัดลอก %1$d รายการ</string>
+    <string name="paste_move_count">ย้าย %1$d รายการ</string>
+    <string name="conflict_title">มีชื่อซ้ำ %1$d รายการ</string>
+    <string name="conflict_message">จะไม่มีการเขียนทับไฟล์เดิม เลือกวิธีจัดการรายการที่ชื่อซ้ำ:</string>
+    <string name="conflict_keep_both">เก็บทั้งสองรายการ</string>
+    <string name="conflict_skip">ข้ามรายการที่ซ้ำ</string>
+    <string name="operation_copy">กำลังคัดลอก</string>
+    <string name="operation_move">กำลังย้าย</string>
+    <string name="operation_delete">กำลังลบ</string>
+    <string name="operation_keep_open">โปรดเปิดแอปค้างไว้จนกว่าจะเสร็จ การยกเลิกจะไม่ย้อนรายการที่ทำเสร็จแล้ว</string>
+    <string name="report_title">ผลการทำงาน</string>
+    <string name="report_succeeded">สำเร็จ %1$d รายการ</string>
+    <string name="report_skipped">ข้าม %1$d รายการ</string>
+    <string name="report_more">และข้อผิดพลาดอีก %1$d รายการ</string>
+    <string name="error_source_missing">ไม่พบรายการต้นทาง</string>
+    <string name="error_destination_missing">ไม่พบโฟลเดอร์ปลายทาง</string>
+    <string name="error_into_itself">ใส่โฟลเดอร์ไว้ข้างในตัวเองไม่ได้</string>
+    <string name="error_already_exists">มีชื่อนี้อยู่แล้ว</string>
+    <string name="error_invalid_name">ชื่อไม่ถูกต้อง</string>
+    <string name="error_source_not_removed">คัดลอกไปปลายทางครบแล้ว แต่ลบต้นทางได้ไม่หมด โปรดตรวจสอบก่อนลบเอง</string>
+    <string name="error_unsupported">มีรายการชนิดที่ไม่รองรับ</string>
+    <string name="error_io">ทำรายการไม่สำเร็จ ตรวจสอบพื้นที่ว่างและสิทธิ์การเข้าถึง</string>
+    <string name="dialog_delete_many_message">จะลบ %1$d รายการถาวร (รวมไฟล์ในโฟลเดอร์ที่เลือก) และกู้คืนไม่ได้</string>
+    <string name="open_failed">เปิดไฟล์นี้ไม่ได้ อาจไม่มีแอปที่รองรับ</string>
+    <string name="open_apk_unsupported">ยังติดตั้งไฟล์ APK จากแอปนี้ไม่ได้</string>
+    <string name="share_failed">แชร์ไฟล์ไม่ได้</string>
+    <string name="share_too_many">แชร์ได้ครั้งละไม่เกิน 100 ไฟล์</string>
+
+    <!-- Phase 2: search, categories, recent files, storage analyzer -->
+    <string name="action_back">ย้อนกลับ</string>
+    <string name="files_search">ค้นหา</string>
+    <string name="search_title">ค้นหา</string>
+    <string name="search_hint">ค้นหาจากชื่อไฟล์หรือโฟลเดอร์</string>
+    <string name="search_extension_hint">นามสกุล เช่น pdf, mp4 (คั่นด้วยจุลภาค)</string>
+    <string name="search_clear">ล้างข้อความ</string>
+    <string name="search_toggle_filters">แสดงหรือซ่อนตัวกรอง</string>
+    <string name="search_scope_folder">โฟลเดอร์นี้: %1$s</string>
+    <string name="search_scope_device">ทั้งเครื่อง</string>
+    <string name="search_status_searching">กำลังค้นหา… ดูแล้ว %1$d รายการ</string>
+    <string name="search_stop">หยุด</string>
+    <string name="search_found_count">พบ %1$d รายการ</string>
+    <string name="search_truncated">แสดงสูงสุด %1$d รายการ ระบุเงื่อนไขให้แคบลงเพื่อดูรายการที่เหลือ</string>
+    <string name="search_skipped_folders">ข้ามโฟลเดอร์ที่อ่านไม่ได้ %1$d โฟลเดอร์</string>
+    <string name="search_none">ไม่พบรายการที่ตรงกับเงื่อนไข</string>
+    <string name="search_prompt">พิมพ์ชื่อ หรือเลือกตัวกรอง เพื่อเริ่มค้นหา</string>
+    <string name="search_failed">ค้นหาไม่สำเร็จ</string>
+    <string name="result_open_location">เปิดโฟลเดอร์ที่เก็บไฟล์นี้</string>
+    <string name="recent_title">ไฟล์ล่าสุด</string>
+
+    <string name="category_all">ทั้งหมด</string>
+    <string name="category_images">รูปภาพ</string>
+    <string name="category_videos">วิดีโอ</string>
+    <string name="category_audio">เสียง</string>
+    <string name="category_documents">เอกสาร</string>
+    <string name="category_apk">APK</string>
+    <string name="category_archives">ไฟล์บีบอัด</string>
+    <string name="category_other">อื่น ๆ</string>
+
+    <string name="size_any">ทุกขนาด</string>
+    <string name="size_under_1mb">เล็กกว่า 1 MB</string>
+    <string name="size_over_1mb">ใหญ่กว่า 1 MB</string>
+    <string name="size_over_10mb">ใหญ่กว่า 10 MB</string>
+    <string name="size_over_100mb">ใหญ่กว่า 100 MB</string>
+    <string name="size_over_1gb">ใหญ่กว่า 1 GB</string>
+    <string name="date_any">ทุกเวลา</string>
+    <string name="date_day">24 ชั่วโมงล่าสุด</string>
+    <string name="date_week">7 วันล่าสุด</string>
+    <string name="date_month">30 วันล่าสุด</string>
+    <string name="date_year">1 ปีล่าสุด</string>
+
+    <string name="home_search_hint">ค้นหาไฟล์ในเครื่อง</string>
+    <string name="home_categories">หมวดหมู่</string>
+    <string name="home_tools">เครื่องมือ</string>
+    <string name="home_recent">ไฟล์ล่าสุด</string>
+    <string name="home_analyzer">วิเคราะห์พื้นที่</string>
+
+    <string name="analyzer_title">วิเคราะห์พื้นที่</string>
+    <string name="analyzer_scanning">กำลังสแกนที่เก็บข้อมูล… ดูแล้ว %1$d รายการ</string>
+    <string name="analyzer_cancelled">ยกเลิกการสแกนแล้ว</string>
+    <string name="analyzer_failed">สแกนไม่สำเร็จ</string>
+    <string name="analyzer_scan_again">สแกนอีกครั้ง</string>
+    <string name="analyzer_summary_title">สัดส่วนตามประเภทไฟล์</string>
+    <string name="analyzer_summary_format">ทั้งหมด %1$d ไฟล์ รวม %2$s (ไม่นับ Android/data และ Android/obb)</string>
+    <string name="analyzer_file_count">%1$d ไฟล์</string>
+    <string name="analyzer_largest_title">ไฟล์ใหญ่ที่สุด</string>
+    <string name="analyzer_duplicates_title">ไฟล์ซ้ำ</string>
+    <string name="analyzer_duplicates_explain">เทียบไฟล์ที่มีขนาดตั้งแต่ 128 KB ขึ้นไป (%1$d ไฟล์) โดยดูขนาดก่อน แล้วค่อยเทียบเนื้อหา อาจใช้เวลานานถ้ามีไฟล์ใหญ่จำนวนมาก</string>
+    <string name="analyzer_duplicates_start">ตรวจหาไฟล์ซ้ำ</string>
+    <string name="analyzer_duplicates_checking">กำลังตรวจ: %1$s</string>
+    <string name="analyzer_duplicates_failed">ตรวจไม่สำเร็จ</string>
+    <string name="analyzer_duplicates_none">ไม่พบไฟล์ซ้ำ</string>
+    <string name="analyzer_duplicates_summary">พบ %1$d กลุ่ม เสียพื้นที่จากไฟล์ซ้ำ %2$s</string>
+    <string name="analyzer_duplicates_manual">แอปไม่ลบไฟล์ให้อัตโนมัติ เปิดโฟลเดอร์แล้วเลือกลบเองได้ในหน้าไฟล์</string>
+    <string name="analyzer_duplicate_group">กลุ่มที่ %1$d: %2$d ไฟล์ ไฟล์ละ %3$s</string>
+
+    <!-- Extract ZIP -->
+    <string name="action_extract">แตกไฟล์ ZIP</string>
+    <string name="operation_extract">กำลังแตกไฟล์</string>
+    <string name="error_unsafe_archive">ไฟล์ ZIP นี้พยายามเขียนไฟล์นอกโฟลเดอร์ปลายทาง หรือมีรายการมากผิดปกติ จึงไม่แตกไฟล์ให้ (ไม่มีไฟล์ใดถูกสร้าง)</string>
+    <string name="error_corrupt_archive">ไฟล์ ZIP เสียหรืออ่านไม่ได้ หรือมีรหัสผ่านซึ่งยังไม่รองรับ</string>
+    <string name="error_not_enough_space">พื้นที่ว่างไม่พอ (แอปเว้นพื้นที่ไว้ 100 MB เพื่อไม่ให้เครื่องเต็ม) ไม่มีไฟล์ใดถูกสร้าง</string>
+</resources>

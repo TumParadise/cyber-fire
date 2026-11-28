@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Primary shared storage only: the area this app browses. -->
+    <external-path name="shared_storage" path="." />
+</paths>
