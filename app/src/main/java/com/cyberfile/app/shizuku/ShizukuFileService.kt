@@ -7,7 +7,7 @@ import kotlin.system.exitProcess
 
 /**
  * Runs in a separate process started by Shizuku with the shell (adb) identity.
- * Read-only on purpose. Shizuku creates it through the no-argument constructor.
+ * Read-only on purpose: it lists folders and opens files for reading, nothing else. Shizuku creates it through the no-argument constructor.
  */
 class ShizukuFileService : IShizukuFileService.Stub() {
 
@@ -29,6 +29,25 @@ class ShizukuFileService : IShizukuFileService.Stub() {
             }
         }
         return pipe[0]
+    }
+
+    /**
+     * Only exception types that Binder sends back to the caller are thrown here
+     * (SecurityException, IllegalStateException), so the app gets a clear error.
+     */
+    override fun openRead(path: String): ParcelFileDescriptor {
+        val file = try {
+            File(path).canonicalFile
+        } catch (e: Exception) {
+            throw IllegalStateException("Cannot resolve path")
+        }
+        if (!isAllowedShizukuPath(file.path)) throw SecurityException("Path is not allowed")
+        if (!file.isFile) throw IllegalStateException("Not a readable file")
+        return try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        } catch (e: Exception) {
+            throw IllegalStateException("Cannot open file: ${e.message}")
+        }
     }
 
     private fun writeDirectory(path: String, output: java.io.OutputStream) {

@@ -118,6 +118,7 @@ internal fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () ->
 @Composable
 internal fun SelectionActions(
     canShare: Boolean,
+    canChange: Boolean,
     onCopy: () -> Unit,
     onMove: () -> Unit,
     onShare: () -> Unit,
@@ -130,9 +131,9 @@ internal fun SelectionActions(
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         BarAction(Icons.Default.ContentCopy, R.string.action_copy, true, onCopy)
-        BarAction(Icons.AutoMirrored.Filled.DriveFileMove, R.string.action_move, true, onMove)
+        BarAction(Icons.AutoMirrored.Filled.DriveFileMove, R.string.action_move, canChange, onMove)
         BarAction(Icons.Default.Share, R.string.action_share, canShare, onShare)
-        BarAction(Icons.Default.Delete, R.string.action_delete, true, onDelete)
+        BarAction(Icons.Default.Delete, R.string.action_delete, canChange, onDelete)
     }
 }
 
@@ -310,5 +311,6 @@ private val FileErrorReason.messageRes: Int
         FileErrorReason.UNSAFE_ARCHIVE -> R.string.error_unsafe_archive
         FileErrorReason.CORRUPT_ARCHIVE -> R.string.error_corrupt_archive
         FileErrorReason.NOT_ENOUGH_SPACE -> R.string.error_not_enough_space
+        FileErrorReason.SHIZUKU_NOT_READY -> R.string.error_shizuku_not_ready
         FileErrorReason.IO -> R.string.error_io
     }

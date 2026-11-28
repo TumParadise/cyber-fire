@@ -18,7 +18,7 @@ import javax.inject.Singleton
 
 private const val BIND_TIMEOUT_MS = 15_000L
 /** Increase when ShizukuFileService or its AIDL changes, so an old process is replaced. */
-private const val SERVICE_VERSION = 1
+private const val SERVICE_VERSION = 2
 
 /** Binds the user service once and reuses it until it disconnects. */
 @Singleton

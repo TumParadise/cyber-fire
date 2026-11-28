@@ -1,5 +1,6 @@
 # Cyber File: เอกสารส่งต่องานสำหรับ AI ผู้พัฒนา
-อัปเดต: 28 พ.ย. 2026 หลังเพิ่มการแตกไฟล์ ZIP (เวอร์ชัน 1.3, versionCode 4)
+อัปเดต: 29 พ.ย. 2026 หลัง Shizuku ขั้นที่ 3 (เปิดไฟล์และคัดลอกออกจาก Android/data, obb) บน branch `refactor/copy-move-provider`
+สถานะ Shizuku: ขั้นที่ 1-2 ผู้ใช้ทดสอบบนเครื่องจริงแล้ว ผ่าน | ขั้นที่ 3 เขียนโค้ดแล้ว unit test ผ่านบน JVM ยังไม่ได้ทดสอบบนเครื่องจริง (ดูหัวข้อ 3 และ 5.3)
 เฟส 1 (v1.1) และเฟส 2 (v1.2) ผู้ใช้ทดสอบบนมือถือแล้ว ผ่าน (ภาพหน้าจอยืนยัน v1.2 ใช้งานได้) | v1.3 (แตกไฟล์ ZIP) เขียนโค้ดแล้ว ยังไม่เคย build บน Android และยังไม่ได้ทดสอบบนมือถือ
 
 ## 0. ข้อความสำหรับคัดลอกไปสั่ง AI
@@ -35,11 +36,11 @@
 
 อื่น ๆ: `res/xml/file_paths.xml` + FileProvider ใน manifest, test อยู่ที่ `app/src/test/`
 
-## 2. Build (workflow อยู่ใน repo ที่ `.github/workflows/android-build.yml` ไม่ได้อยู่ใน zip)
-- ทำงานเมื่อ push `project.zip` ที่เปลี่ยนขึ้น `main` หรือ workflow_dispatch
-- ขั้นตอน: checkout → `unzip -o project.zip -d extracted` → JDK 17 → หา sdkmanager ใน `$ANDROID_HOME/cmdline-tools/*/bin/` ยอมรับ licenses และติดตั้ง platforms;android-35, build-tools;35.0.0 → Gradle 8.9 → ใน `extracted/CyberFile` รัน `gradle assembleDebug --stacktrace` → อัปโหลด artifact `CyberFile-debug-apk`
-- error `cannot find or open project.zip` = ไฟล์ไม่ได้อยู่ชั้นบนสุดของ repo หรือชื่อไม่ตรง
-- workflow ปัจจุบันไม่รัน unit test (ถ้าต้องการ เพิ่มขั้น `gradle testDebugUnitTest`)
+## 2. Build (`.github/workflows/android-build.yml`)
+- ทำงานเมื่อ push ขึ้น `main` (ยกเว้นแก้แค่ .md/docs) หรือสั่ง workflow_dispatch เลือก branch เอง (branch อื่นต้องสั่งเอง)
+- ใช้ไฟล์โปรเจกต์ใน repo โดยตรง (ไม่ใช้ project.zip แล้ว) หาโฟลเดอร์ได้ทั้งชั้นบนสุดหรือใน `CyberFile/`
+- ขั้นตอน: checkout → JDK 17 → SDK android-35 / build-tools 35.0.0 → Gradle 8.9 → `gradle testDebugUnitTest` (เพิ่มเมื่อ 29 พ.ย.) → `gradle assembleDebug` → อัปโหลด artifact `CyberFile-debug-apk`
+- รัน unit test เฉพาะไฟล์ Kotlin ล้วนบนเครื่องอื่นได้ด้วย kotlin-compiler-embeddable ที่มากับ Gradle (ไม่ต้องใช้ Android SDK)
 - ไม่ได้กำหนด signing key คงที่ APK จากคนละรอบน่าจะติดตั้งทับกันไม่ได้ ต้องถอนของเก่าก่อน
   แนวทางแก้: keystore เก็บใน GitHub Secrets + signingConfig ห้าม commit keystore หรือรหัสผ่าน
 
@@ -126,7 +127,25 @@
 ### Shizuku ขั้นที่ 2: ดูรายการ Android/data และ obb (อ่านอย่างเดียว)
 - UserService (shizuku/ShizukuFileService) ส่งรายการผ่าน pipe, จำกัด path ด้วย ShizukuPathPolicy; ไม่ใช้ newProcess
 - แก้ service หรือ AIDL ต้องเพิ่ม SERVICE_VERSION
-- ยังเปิด/คัดลอก/ย้าย/ลบ/เปลี่ยนชื่อไม่ได้; ยังไม่ได้ทดสอบขั้นที่ 2 บนเครื่องจริง
+- ผู้ใช้ทดสอบบน OPPO Reno8 T แล้ว ผ่าน (29 พ.ย.: เห็นรายการ, โฟลเดอร์ย่อยลึก, obb, ย้อนกลับ, หยุด Shizuku แล้วแจ้งเตือนไม่เด้ง)
+
+### Shizuku ขั้นที่ 3: เปิดไฟล์และคัดลอกออก (SERVICE_VERSION = 2)
+- AIDL เพิ่ม `openRead(path) = 2` คืน ParcelFileDescriptor แบบอ่านอย่างเดียว; service ตรวจ canonical path ด้วย ShizukuPathPolicy และต้องเป็นไฟล์
+  โยนเฉพาะ SecurityException/IllegalStateException (ชนิดที่ Binder ส่งกลับได้)
+- เปิดไฟล์: `shizuku/ShizukuFileProvider` (authority `${applicationId}.shizukufiles`, ไม่ export, ให้สิทธิ์ผ่าน FLAG_GRANT_READ_URI_PERMISSION)
+  ส่ง fd ของไฟล์จริงจาก service ไปให้แอปอื่นโดยไม่คัดลอก (seek ได้) URI = path แต่ละชั้น + `?size=` สำหรับ query ชื่อ/ขนาด
+  `FileIntents.openShizukuFile` เช็คสถานะ Shizuku ก่อน, .apk ยังไม่รองรับเหมือนเดิม
+- คัดลอกออก: `data/fileops/CopyOutOperations` (Kotlin ล้วน, test: CopyOutOperationsTest 13 ข้อ) ผ่าน interface `RemoteFileSource`
+  กฎเดียวกับ FileOperations: ไม่เขียนทับ, สร้างใต้ชื่อชั่วคราว `.cyberfile-partial-*` แล้ว rename, ล้มเหลว/ยกเลิกแล้วลบของค้าง,
+  อ่านโฟลเดอร์ย่อยไม่ได้ = ล้มทั้งรายการ, ปฏิเสธชื่อ `..`/`/`, ลึกเกิน 64 ชั้น = UNSUPPORTED (กัน link loop)
+- `ShizukuStorageProvider.copyOut/findCopyOutConflicts`; `StorageRepositoryImpl` ส่งงานที่มีต้นทางเป็น ShizukuPath ไปทางนี้
+  อนุญาตเฉพาะ COPY ไปยัง DirectPath, อย่างอื่น (ย้าย, วางลง SAF, วางลง data/obb) = UNSUPPORTED
+- FileErrorReason เพิ่ม `SHIZUKU_NOT_READY`; helper `freeName/temporaryFile` ย้ายไป `data/fileops/FileNames.kt` (FileOperations ใช้ร่วม)
+- UI: ในโฟลเดอร์ Shizuku เลือกหลายรายการได้แล้ว แต่ปุ่มย้าย/แชร์/ลบปิดไว้; เมนู ⋮ มีแค่ เปิด, คัดลอก, รายละเอียด
+  ViewModel ไม่รับ MOVE ของรายการ Shizuku เข้าคลิปบอร์ด; `canPasteHere` ให้วางได้เฉพาะโฟลเดอร์ปกติ
+  แก้ข้อจำกัดเดิม: เมนู ⋮ และแถบเลือกของตัวโฟลเดอร์ `Android/data`, `Android/obb` ในหน้า Android ไม่มี ย้าย/เปลี่ยนชื่อ/ลบ/แชร์ แล้ว
+- ข้อจำกัดที่เหลือ: การอ่าน pipe (list) ยังไม่มี timeout ถ้า service ค้าง; คัดลอกยังไม่ตรวจพื้นที่ว่างล่วงหน้า (เต็มกลางทาง = error และลบของค้าง);
+  ยังคัดลอกเข้า/ย้าย/เปลี่ยนชื่อ/ลบ ภายใน data/obb ไม่ได้; แชร์ไฟล์จาก data/obb ยังไม่ได้
 
 ## 4. กฎการพัฒนา (ห้ามละเมิด)
 1. `BottomNavItem.items` ต้องเป็น `by lazy` (เคยทำแอปเด้งเพราะรายการเป็น null)
@@ -177,6 +196,17 @@
 - [ ] ไฟล์ที่ลงท้าย .zip แต่ไม่ใช่ zip จริง, zip ที่โหลดไม่ครบ: ต้องขึ้นข้อความ "เสียหรืออ่านไม่ได้" ไม่มีโฟลเดอร์เกิด
 - [ ] zip ที่มีรหัสผ่าน: ต้องขึ้นข้อความผิดพลาด ไม่ค้าง ไม่เหลือเศษ (ยังไม่รู้ว่า Android แยกกรณีนี้ได้ไหม ถ้าไม่ตรงข้อความให้แจ้ง)
 - [ ] เฟส 1-2 ยังใช้ได้ปกติ
+
+## 5.3 รายการทดสอบ Shizuku ขั้นที่ 3 บนมือถือ
+- [ ] แตะไฟล์วิดีโอ/รูปใน Android/data: เปิดในแอปอื่นได้ เลื่อน (seek) วิดีโอได้
+- [ ] หยุด Shizuku แล้วแตะไฟล์: ขึ้นข้อความ "Shizuku ยังไม่พร้อม" แอปไม่เด้ง
+- [ ] เมนู ⋮ ในโฟลเดอร์ Shizuku มีแค่ เปิด / คัดลอก / รายละเอียด
+- [ ] คัดลอกไฟล์ 1 ไฟล์ และโฟลเดอร์ที่มีโฟลเดอร์ซ้อน ไปที่ Download: เนื้อหาครบ ต้นทางยังอยู่
+- [ ] คัดลอกซ้ำ: ถามเรื่องชื่อซ้ำ ข้าม/เก็บทั้งคู่ ได้ ไม่ทับของเดิม
+- [ ] เลือกหลายรายการ (กดค้าง) ใน data: ปุ่มย้าย แชร์ ลบ กดไม่ได้ คัดลอกได้
+- [ ] ยกเลิกกลางทาง (ไฟล์ใหญ่): ไม่เหลือ `.cyberfile-partial-*` ที่ปลายทาง
+- [ ] ปุ่มวางในโฟลเดอร์ data/obb กดไม่ได้
+- [ ] หน้า Android: เมนู ⋮ ของ data/obb ไม่มี ย้าย/เปลี่ยนชื่อ/ลบ
 
 ## 6. งานถัดไป
 ลำดับ: ทำให้เฟส 2 build และผ่านรายการทดสอบ 5.1 ก่อน แล้วค่อยเริ่มเฟส 3

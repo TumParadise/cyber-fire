@@ -4,6 +4,7 @@ import android.os.Environment
 import com.cyberfile.app.data.fileops.FileOperations
 import com.cyberfile.app.data.fileops.FileScanner
 import com.cyberfile.app.data.fileops.ZipExtractor
+import com.cyberfile.app.data.storage.ShizukuStorageProvider
 import com.cyberfile.app.domain.model.ConflictPolicy
 import com.cyberfile.app.domain.model.DuplicateGroup
 import com.cyberfile.app.domain.model.ExtractResult
@@ -11,6 +12,7 @@ import com.cyberfile.app.domain.model.FileErrorReason
 import com.cyberfile.app.domain.model.FileFailure
 import com.cyberfile.app.domain.model.FileItem
 import com.cyberfile.app.domain.model.FileLocation
+import com.cyberfile.app.domain.model.FileOpException
 import com.cyberfile.app.domain.model.OperationResult
 import com.cyberfile.app.domain.model.SearchOutcome
 import com.cyberfile.app.domain.model.SearchQuery
@@ -29,7 +31,8 @@ private const val ANALYSIS_TOP_FILES = 30
 
 @Singleton
 class StorageRepositoryImpl @Inject constructor(
-    private val storageProviderRegistry: StorageProviderRegistry
+    private val storageProviderRegistry: StorageProviderRegistry,
+    private val shizukuProvider: ShizukuStorageProvider
 ) : StorageRepository {
 
     override val rootPath: String =
@@ -68,6 +71,14 @@ class StorageRepositoryImpl @Inject constructor(
         destination: FileLocation,
         mode: TransferMode
     ): Result<List<String>> {
+        if (sources.any { it.location is FileLocation.ShizukuPath }) {
+            if (!isCopyOut(sources, destination, mode)) {
+                return Result.failure(
+                    FileOpException(FileErrorReason.UNSUPPORTED, sources.first().name)
+                )
+            }
+            return shizukuProvider.findCopyOutConflicts(sources, destination.value)
+        }
         return storageProviderRegistry.providerFor(destination).findConflicts(
             sources = sources,
             destination = destination,
@@ -82,6 +93,15 @@ class StorageRepositoryImpl @Inject constructor(
         policy: ConflictPolicy,
         onProgress: (String) -> Unit
     ): OperationResult {
+        // Items from Android/data or Android/obb can only be copied out, into a normal folder.
+        if (sources.any { it.location is FileLocation.ShizukuPath }) {
+            if (!isCopyOut(sources, destination, mode)) {
+                return OperationResult(
+                    failures = sources.map { FileFailure(it.name, FileErrorReason.UNSUPPORTED) }
+                )
+            }
+            return shizukuProvider.copyOut(sources, destination.value, policy) { onProgress(it.name) }
+        }
         return storageProviderRegistry.providerFor(destination).transfer(
             sources = sources,
             destination = destination,
@@ -167,4 +187,9 @@ class StorageRepositoryImpl @Inject constructor(
             onProgress = onProgress
         )
     }
+
+    private fun isCopyOut(sources: List<FileItem>, destination: FileLocation, mode: TransferMode) =
+        mode == TransferMode.COPY &&
+            destination is FileLocation.DirectPath &&
+            sources.all { it.location is FileLocation.ShizukuPath }
 }

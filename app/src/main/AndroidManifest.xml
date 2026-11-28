@@ -33,6 +33,13 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Opens single files from Android/data and Android/obb (through Shizuku) in other apps. Read-only. -->
+        <provider
+            android:name=".shizuku.ShizukuFileProvider"
+            android:authorities="${applicationId}.shizukufiles"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- Receives the binder from the Shizuku service. The permission limits callers to shell/system. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

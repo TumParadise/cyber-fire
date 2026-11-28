@@ -55,6 +55,8 @@ data class FilesUiState(
     val selectedItems: List<FileItem> get() = items.filter { it.path in selection }
     val isReadOnly: Boolean get() = activeTab.currentLocation is FileLocation.ShizukuPath
     val canWriteHere: Boolean get() = !isReadOnly && !isLoading && listError == null && itemsLocation == activeTab.currentLocation
+    /** Items from Android/data or Android/obb can only be pasted (copied) into a normal folder. */
+    val canPasteHere: Boolean get() = canWriteHere && (clipboard?.items?.any { it.location is FileLocation.ShizukuPath } != true || activeTab.currentLocation is FileLocation.DirectPath)
 }
 
 @HiltViewModel
@@ -110,16 +112,19 @@ class FilesViewModel @Inject constructor(private val repository: StorageReposito
     fun sortBy(key: SortKey) {
         _uiState.update { val sort = if (it.sort.key == key) it.sort.copy(ascending = !it.sort.ascending) else SortOption(key); it.copy(sort = sort, items = it.items.sortedBy(sort)) }
     }
-    fun toggleSelection(item: FileItem) { if (_uiState.value.isReadOnly) return; _uiState.update { it.copy(selection = if (item.path in it.selection) it.selection - item.path else it.selection + item.path) } }
-    fun selectAll() { if (_uiState.value.isReadOnly) return; _uiState.update { state -> state.copy(selection = state.items.map { it.path }.toSet()) } }
+    fun toggleSelection(item: FileItem) { _uiState.update { it.copy(selection = if (item.path in it.selection) it.selection - item.path else it.selection + item.path) } }
+    fun selectAll() { _uiState.update { state -> state.copy(selection = state.items.map { it.path }.toSet()) } }
     fun clearSelection() { _uiState.update { it.copy(selection = emptySet()) } }
-    fun putOnClipboard(items: List<FileItem>, mode: TransferMode) { if (items.isNotEmpty()) _uiState.update { it.copy(clipboard = Clipboard(items, mode), selection = emptySet()) } }
+    fun putOnClipboard(items: List<FileItem>, mode: TransferMode) {
+        // Android/data and Android/obb are read-only: their items can be copied out, never moved.
+        if (mode == TransferMode.MOVE && items.any { it.location is FileLocation.ShizukuPath }) return
+        if (items.isNotEmpty()) _uiState.update { it.copy(clipboard = Clipboard(items, mode), selection = emptySet()) } }
     fun clearClipboard() { pasteCheckJob?.cancel(); _uiState.update { it.copy(clipboard = null, pendingPaste = null) } }
 
     fun paste() {
         val state = _uiState.value
         val clipboard = state.clipboard ?: return
-        if (!state.canWriteHere || isBusy()) return
+        if (!state.canPasteHere || isBusy()) return
         val destination = state.activeTab.currentLocation
         pasteCheckJob = viewModelScope.launch {
             repository.findConflicts(clipboard.items, destination, clipboard.mode).onSuccess { conflicts ->

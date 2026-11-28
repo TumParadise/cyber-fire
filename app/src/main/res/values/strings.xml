@@ -68,13 +68,14 @@
     <string name="shizuku_unsupported">Shizuku เวอร์ชันเก่าเกินไป กรุณาอัปเดต</string>
     <string name="shizuku_permission_required">Shizuku ทำงานอยู่ แต่ยังไม่ได้อนุญาตให้แอปนี้ใช้</string>
     <string name="shizuku_permission_denied">สิทธิ์ถูกปฏิเสธแบบไม่ให้ถามอีก กรุณาเปิดสิทธิ์ในแอป Shizuku</string>
-    <string name="shizuku_ready">พร้อมใช้งาน (ดูรายการใน Android/data และ Android/obb ได้ แบบอ่านอย่างเดียว)</string>
+    <string name="shizuku_ready">พร้อมใช้งาน (ดู เปิด และคัดลอกไฟล์ออกจาก Android/data และ Android/obb ได้ ยังแก้ไขข้างในไม่ได้)</string>
     <string name="shizuku_request_button">ขอสิทธิ์</string>
     <string name="shizuku_refresh_button">ตรวจอีกครั้ง</string>
     <string name="files_read_only">(อ่านอย่างเดียว)</string>
     <string name="files_shizuku_not_ready">ต้องใช้ Shizuku เพื่อเปิดโฟลเดอร์นี้ เริ่มบริการ Shizuku และอนุญาตแอปในหน้าตั้งค่า แล้วกดรีเฟรชในเมนูเรียง</string>
     <string name="files_shizuku_failed">อ่านโฟลเดอร์ผ่าน Shizuku ไม่สำเร็จ ลองกดรีเฟรชในเมนูเรียง</string>
-    <string name="shizuku_open_unsupported">ยังเปิดไฟล์ในโฟลเดอร์นี้ไม่ได้ ตอนนี้ดูรายการได้อย่างเดียว</string>
+    <string name="shizuku_open_not_ready">Shizuku ยังไม่พร้อม เริ่มบริการ Shizuku แล้วลองอีกครั้ง</string>
+    <string name="error_shizuku_not_ready">Shizuku ยังไม่พร้อม เริ่มบริการ Shizuku และอนุญาตแอปในหน้าตั้งค่า</string>
     <string name="settings_about_title">เกี่ยวกับแอป</string>
     <string name="settings_version_format">เวอร์ชัน %1$s</string>
 

@@ -76,6 +76,7 @@ import com.cyberfile.app.domain.model.FileItem
 import com.cyberfile.app.domain.model.FileLocation
 import com.cyberfile.app.domain.model.SortKey
 import com.cyberfile.app.domain.model.TransferMode
+import com.cyberfile.app.domain.model.isSystemRestrictedPath
 import com.cyberfile.app.domain.model.isZip
 import java.text.DateFormat
 import java.util.Date
@@ -126,20 +127,22 @@ fun FilesScreen(viewModel: FilesViewModel, onSearch: (String) -> Unit) {
             state,
             scrollStates.getOrPut(state.activeTab.id + "|" + state.activeTab.currentPath) { LazyListState() },
             Modifier.weight(1f),
-            onItemClick = { item -> when { selecting -> viewModel.toggleSelection(item); item.isDirectory -> viewModel.openFolder(item); item.location is FileLocation.ShizukuPath -> Toast.makeText(context, R.string.shizuku_open_unsupported, Toast.LENGTH_LONG).show(); else -> openFile(context, item) } },
+            onItemClick = { item -> when { selecting -> viewModel.toggleSelection(item); item.isDirectory -> viewModel.openFolder(item); else -> openAnyFile(context, item) } },
             onItemLongClick = viewModel::toggleSelection,
             onMore = { dialog = FileDialog.Actions(it) }
         )
         val clipboard = state.clipboard
         if (selecting) {
             val selected = state.selectedItems
-            SelectionActions(selected.isNotEmpty() && selected.none { it.isDirectory }, { viewModel.putOnClipboard(selected, TransferMode.COPY) }, { viewModel.putOnClipboard(selected, TransferMode.MOVE) }, { shareFiles(context, selected) }, { dialog = FileDialog.ConfirmDelete(selected) })
-        } else if (clipboard != null) PasteBar(clipboard, state.canWriteHere && state.operation == null, viewModel::clearClipboard, viewModel::paste)
+            // Android/data and Android/obb (and the two folders themselves) must never be moved, shared or deleted here.
+            val canChange = !state.isReadOnly && selected.none { isSystemRestrictedPath(it.path, viewModel.rootPath) }
+            SelectionActions(canChange && selected.isNotEmpty() && selected.none { it.isDirectory }, canChange, { viewModel.putOnClipboard(selected, TransferMode.COPY) }, { viewModel.putOnClipboard(selected, TransferMode.MOVE) }, { shareFiles(context, selected) }, { dialog = FileDialog.ConfirmDelete(selected) })
+        } else if (clipboard != null) PasteBar(clipboard, state.canPasteHere && state.operation == null, viewModel::clearClipboard, viewModel::paste)
         Spacer(Modifier.height(12.dp))
     }
 
     when (val current = dialog) {
-        is FileDialog.Actions -> ActionsDialog(current.item, { dialog = null }, { dialog = null; if (current.item.isDirectory) viewModel.openFolder(current.item) else openFile(context, current.item) }, { dialog = null; shareFiles(context, listOf(current.item)) }, { dialog = null; viewModel.putOnClipboard(listOf(current.item), TransferMode.COPY) }, { dialog = null; viewModel.putOnClipboard(listOf(current.item), TransferMode.MOVE) }, if (current.item.isZip()) ({ dialog = null; viewModel.extractZip(current.item) }) else null, { dialog = FileDialog.Details(current.item) }, { dialog = FileDialog.Rename(current.item) }, { dialog = FileDialog.ConfirmDelete(listOf(current.item)) })
+        is FileDialog.Actions -> ActionsDialog(current.item, current.item.location is FileLocation.ShizukuPath || isSystemRestrictedPath(current.item.path, viewModel.rootPath), current.item.location is FileLocation.ShizukuPath || !isSystemRestrictedPath(current.item.path, viewModel.rootPath), { dialog = null }, { dialog = null; if (current.item.isDirectory) viewModel.openFolder(current.item) else openAnyFile(context, current.item) }, { dialog = null; shareFiles(context, listOf(current.item)) }, { dialog = null; viewModel.putOnClipboard(listOf(current.item), TransferMode.COPY) }, { dialog = null; viewModel.putOnClipboard(listOf(current.item), TransferMode.MOVE) }, if (current.item.isZip()) ({ dialog = null; viewModel.extractZip(current.item) }) else null, { dialog = FileDialog.Details(current.item) }, { dialog = FileDialog.Rename(current.item) }, { dialog = FileDialog.ConfirmDelete(listOf(current.item)) })
         is FileDialog.Details -> DetailsDialog(current.item) { dialog = null }
         is FileDialog.Rename -> NameDialog(stringResource(R.string.dialog_rename_title), current.item.name, stringResource(R.string.action_save), { dialog = null }) { viewModel.rename(current.item, it); dialog = null }
         is FileDialog.ConfirmDelete -> ConfirmDeleteDialog(current.items, { dialog = null }) { viewModel.delete(current.items); dialog = null }
@@ -201,13 +204,13 @@ private fun FileRow(item: FileItem, selecting: Boolean, selected: Boolean, onCli
     Row(Modifier.fillMaxWidth().background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(start = 14.dp, top = 9.dp, bottom = 9.dp, end = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(46.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { Icon(if (item.isDirectory) Icons.Default.Folder else Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary) }
         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(item.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (selecting) Checkbox(selected, { onClick() }) else if (item.location !is FileLocation.ShizukuPath) IconButton(onClick = onMore) { Icon(Icons.Default.MoreVert, stringResource(R.string.files_more), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (selecting) Checkbox(selected, { onClick() }) else IconButton(onClick = onMore) { Icon(Icons.Default.MoreVert, stringResource(R.string.files_more), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
 @Composable
-private fun ActionsDialog(item: FileItem, onDismiss: () -> Unit, onOpen: () -> Unit, onShare: () -> Unit, onCopy: () -> Unit, onMove: () -> Unit, onExtract: (() -> Unit)?, onDetails: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { ActionButton(R.string.action_open, onOpen); if (!item.isDirectory) ActionButton(R.string.action_share, onShare); ActionButton(R.string.action_copy, onCopy); ActionButton(R.string.action_move, onMove); if (onExtract != null) ActionButton(R.string.action_extract, onExtract); ActionButton(R.string.action_rename, onRename); ActionButton(R.string.action_details, onDetails); ActionButton(R.string.action_delete, onDelete, true) } }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } })
+private fun ActionsDialog(item: FileItem, readOnly: Boolean, canCopy: Boolean, onDismiss: () -> Unit, onOpen: () -> Unit, onShare: () -> Unit, onCopy: () -> Unit, onMove: () -> Unit, onExtract: (() -> Unit)?, onDetails: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { ActionButton(R.string.action_open, onOpen); if (!readOnly && !item.isDirectory) ActionButton(R.string.action_share, onShare); if (canCopy) ActionButton(R.string.action_copy, onCopy); if (!readOnly) { ActionButton(R.string.action_move, onMove); if (onExtract != null) ActionButton(R.string.action_extract, onExtract); ActionButton(R.string.action_rename, onRename) }; ActionButton(R.string.action_details, onDetails); if (!readOnly) ActionButton(R.string.action_delete, onDelete, true) } }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } })
 }
 
 @Composable private fun ActionButton(@StringRes labelRes: Int, onClick: () -> Unit, destructive: Boolean = false) { TextButton(onClick, Modifier.fillMaxWidth(), colors = ButtonDefaults.textButtonColors(contentColor = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)) { Text(stringResource(labelRes), Modifier.fillMaxWidth()) } }
@@ -215,4 +218,7 @@ private fun ActionsDialog(item: FileItem, onDismiss: () -> Unit, onOpen: () -> U
 @Composable private fun DetailLine(label: String, value: String) { Column(Modifier.padding(bottom = 8.dp)) { Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(value, style = MaterialTheme.typography.bodyMedium) } }
 @Composable private fun NameDialog(title: String, initialName: String, confirmLabel: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) { var name by remember { mutableStateOf(initialName) }; val valid = name.isNotBlank() && '/' !in name; AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.dialog_name_label)) }, singleLine = true) }, confirmButton = { TextButton({ onConfirm(name) }, enabled = valid) { Text(confirmLabel) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }) }
 @Composable private fun ConfirmDeleteDialog(items: List<FileItem>, onDismiss: () -> Unit, onConfirm: () -> Unit) { AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.dialog_delete_title)) }, text = { Text(items.singleOrNull()?.let { stringResource(R.string.dialog_delete_message, it.name) } ?: stringResource(R.string.dialog_delete_many_message, items.size)) }, confirmButton = { TextButton(onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.action_delete)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }) }
+/** Files inside Android/data and Android/obb open through Shizuku; all others through FileProvider. */
+private fun openAnyFile(context: android.content.Context, item: FileItem) =
+    if (item.location is FileLocation.ShizukuPath) openShizukuFile(context, item) else openFile(context, item)
 private fun formatDate(timestamp: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestamp))

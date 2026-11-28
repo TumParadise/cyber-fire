@@ -19,6 +19,8 @@ enum class FileErrorReason {
     /** Not a readable ZIP, damaged, or password protected (passwords are not supported). */
     CORRUPT_ARCHIVE,
     NOT_ENOUGH_SPACE,
+    /** Shizuku is not running or the app has no permission. */
+    SHIZUKU_NOT_READY,
     IO
 }
 

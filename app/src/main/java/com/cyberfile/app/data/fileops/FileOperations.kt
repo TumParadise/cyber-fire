@@ -9,7 +9,6 @@ import com.cyberfile.app.domain.model.TransferMode
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
-import java.util.UUID
 
 /**
  * Blocking java.io file operations with no Android dependency, so they can be unit tested on the JVM.
@@ -186,20 +185,6 @@ class FileOperations(
         target.setLastModified(source.lastModified())
     }
 
-    /** "a.txt" -> "a (1).txt"; folders and dot-files keep the whole name as the stem. */
-    private fun freeName(directory: File, name: String, isDirectory: Boolean): File {
-        val dot = name.lastIndexOf('.')
-        val split = !isDirectory && dot > 0
-        val stem = if (split) name.substring(0, dot) else name
-        val extension = if (split) name.substring(dot) else ""
-        var number = 1
-        while (true) {
-            val candidate = File(directory, "$stem ($number)$extension")
-            if (!candidate.exists()) return candidate
-            number++
-        }
-    }
-
     private fun validName(raw: String): String {
         val name = raw.trim()
         if (name.isEmpty() || '/' in name || name == "." || name == "..") {
@@ -207,9 +192,6 @@ class FileOperations(
         }
         return name
     }
-
-    private fun temporaryFile(directory: File) =
-        File(directory, ".cyberfile-partial-${UUID.randomUUID()}")
 
     private fun isSameDirectory(a: File?, b: File) = a != null && a.canonicalFile == b.canonicalFile
 

@@ -8,4 +8,7 @@ interface IShizukuFileService {
 
     // Returns the read end of a pipe in the DirectoryListingCodec format.
     ParcelFileDescriptor list(String path) = 1;
+
+    // Opens one file inside Android/data or Android/obb for reading only.
+    ParcelFileDescriptor openRead(String path) = 2;
 }

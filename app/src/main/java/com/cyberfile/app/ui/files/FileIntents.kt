@@ -9,6 +9,9 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.cyberfile.app.R
 import com.cyberfile.app.domain.model.FileItem
+import com.cyberfile.app.shizuku.ShizukuAccess
+import com.cyberfile.app.shizuku.ShizukuFileProvider
+import com.cyberfile.app.shizuku.ShizukuStatus
 import java.io.File
 
 private const val MAX_SHARE_ITEMS = 100
@@ -34,6 +37,25 @@ fun openFile(context: Context, item: FileItem) {
     runCatching {
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(contentUri(context, item), mimeType(item.name))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(intent)
+    }.onFailure { context.toast(R.string.open_failed) }
+}
+
+/** Opens a file from Android/data or Android/obb through Shizuku, without copying it first. */
+fun openShizukuFile(context: Context, item: FileItem) {
+    if (item.name.endsWith(".apk", ignoreCase = true)) {
+        context.toast(R.string.open_apk_unsupported)
+        return
+    }
+    if (ShizukuAccess.status() != ShizukuStatus.READY) {
+        context.toast(R.string.shizuku_open_not_ready)
+        return
+    }
+    runCatching {
+        val uri = ShizukuFileProvider.uriFor(context, item.location.value, item.sizeBytes)
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mimeType(item.name))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(intent)
     }.onFailure { context.toast(R.string.open_failed) }
