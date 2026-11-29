@@ -36,7 +36,6 @@
 - มุมมองรูปแบบกริด, ปัดสลับแท็บ, ลากวางข้ามแท็บ
 - สิทธิ์สื่อ (media) และสิทธิ์ติดตั้งแอป
 - สำรอง/กู้คืนข้อมูล, สลับธีม, โปรไฟล์
-- ไอคอนแอป (ตอนนี้ใช้ไอคอนเริ่มต้นของระบบ)
 
 ## การ build (CI)
 `.github/workflows/android-build.yml` จะ build APK แบบ debug บน GitHub Actions และอัปโหลดเป็น artifact ชื่อ `CyberFile-debug-apk`
